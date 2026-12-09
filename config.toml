@@ -1,0 +1,7 @@
+# Put this file in a folder named  .streamlit  next to app.py  ->  .streamlit/config.toml
+[theme]
+primaryColor = "#ff5fa8"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"
