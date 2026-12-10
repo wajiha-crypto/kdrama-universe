@@ -731,8 +731,7 @@ THEME_JS = r"""
 (function () {
   // Look at the colour Streamlit really uses for text: light text = dark theme, dark text = light theme.
   // The background then follows the real theme, so words are always readable.
-  var inFrame = !!window.frameElement;
-  var win = inFrame ? window.parent : window;
+  var win = __PARENT__ ? window.parent : window;      // true only when this script runs inside a small helper iframe
   var doc = win.document;
   var MODE = '__MODE__';                              // chosen with the Dark mode switch in the sidebar
   function detect() {
@@ -745,8 +744,7 @@ THEME_JS = r"""
 
 (function () {
   var VERSION = 4;                                   // bump when the effect changes
-  var inFrame = !!window.frameElement;
-  var win = inFrame ? window.parent : window;
+  var win = __PARENT__ ? window.parent : window;      // true only when this script runs inside a small helper iframe
   var doc = win.document;
   var ENABLED = __ENABLED__;
 
@@ -1077,10 +1075,11 @@ def apply_theme(effect_on):
     st.markdown(force_theme_css(is_dark()), unsafe_allow_html=True)         # Light / Dark switch for Streamlit's own widgets
     js = THEME_JS.replace("__ENABLED__", "true" if effect_on else "false").replace("__MODE__", "dark" if is_dark() else "light")
     try:
-        st.html(f"<script>{js}</script>", unsafe_allow_javascript=True)    # newer Streamlit
+        # newer Streamlit: the script runs inside the app page itself (also when the app is embedded, e.g. on Streamlit Cloud)
+        st.html(f"<script>{js.replace('__PARENT__', 'false')}</script>", unsafe_allow_javascript=True)
     except TypeError:
-        import streamlit.components.v1 as components                        # older Streamlit
-        components.html(f"<script>{js}</script>", height=0)
+        import streamlit.components.v1 as components                        # older Streamlit: helper iframe, so use its parent
+        components.html(f"<script>{js.replace('__PARENT__', 'true')}</script>", height=0)
 
 
 apply_theme(st.session_state.get("fx_on", False))
